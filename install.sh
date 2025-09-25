@@ -153,11 +153,11 @@ PORT=4444
 VRM_TOKEN=your_vrm_token_here
 
 # Site Configuration
-# Option 1: Use Site ID directly (recommended)
-VRM_SITE_ID=your_site_id_here
+# Option 1: Use Site ID directly (for single site monitoring)
+# VRM_SITE_ID=your_site_id_here
 
-# Option 2: Use User ID to fetch all sites
-# VRM_USER_ID=your_user_id_here
+# Option 2: Use User ID to fetch all sites (recommended for multiple sites)
+VRM_USER_ID=your_user_id_here
 
 # Cache Configuration (seconds)
 CACHE_TTL_SECONDS=30
@@ -176,6 +176,13 @@ echo -e "${GREEN}╚════════════════════
 echo
 print_success "Victron VRM Dashboard has been installed successfully!"
 echo
+print_status "🎉 New Features:"
+echo "- 📈 Voltage Range Analysis chart with min/max/average reference lines"
+echo "- 🔄 Multi-site support with automatic site detection"
+echo "- ⚡ Real-time data updates with proper error handling"
+echo "- 📊 5 comprehensive charts for solar system monitoring"
+echo "- 🛠️ Enhanced debugging and troubleshooting capabilities"
+echo
 print_status "Next steps:"
 echo "1. Edit the .env file with your Victron VRM credentials:"
 echo "   - Get your VRM token from: https://vrm.victronenergy.com/account/account"
@@ -185,13 +192,29 @@ echo "2. Start the application:"
 echo "   cd $INSTALL_DIR"
 echo "   npm run dev"
 echo
+echo "   For production deployment with PM2:"
+echo "   npm install -g pm2"
+echo "   pm2 start src/server.js --name 'victron-vrm' --watch"
+echo "   pm2 save"
+echo "   pm2 startup"
+echo
 echo "3. Open your browser and navigate to:"
 echo "   http://localhost:4444"
 echo
 print_status "Configuration help:"
 echo "- VRM_TOKEN: Your API token from Victron VRM portal"
-echo "- VRM_SITE_ID: Your site ID (recommended for single site)"
-echo "- VRM_USER_ID: Your user ID (if you want to manage multiple sites)"
+echo "- VRM_SITE_ID: Your site ID (for single site monitoring)"
+echo "- VRM_USER_ID: Your user ID (recommended for multiple sites)"
+echo
+echo "💡 TIP: Use VRM_USER_ID to automatically load all your sites!"
+echo "   You can find your User ID by calling: https://vrmapi.victronenergy.com/v2/users/me"
+echo "   with your token in the X-Authorization header."
+echo
+print_status "🔧 Troubleshooting:"
+echo "- If sites don't load: Check your VRM_TOKEN and User ID"
+echo "- If charts are blank: Verify your site has active data"
+echo "- For debugging: Open browser console (F12) to see detailed logs"
+echo "- Port conflicts: Change PORT in .env file if 4444 is in use"
 echo
 print_status "For Docker deployment, run:"
 echo "   docker-compose up -d"

@@ -108,8 +108,9 @@ class VRMDashboard {
     this.currentSite = this.sites.find(site => site.idSite == siteId);
     if (!this.currentSite) return;
 
-    // Clear all existing charts before loading new data
+    // Clear all existing charts and metrics before loading new data
     this.clearAllCharts();
+    this.clearLiveMetrics();
 
     try {
       this.showLoading();
@@ -154,10 +155,13 @@ class VRMDashboard {
         // No data available, show no-data state
         this.showNoDataChart('powerChart');
         console.log('No live stats data available for site:', this.currentSite.idSite);
+        // Clear live metrics since no data is available
+        this.clearLiveMetrics();
       }
     } catch (error) {
       console.error('Error loading live stats:', error);
       this.showNoDataChart('powerChart');
+      this.clearLiveMetrics();
     }
   }
 
@@ -269,6 +273,39 @@ class VRMDashboard {
         this.charts[chartKey] = null;
       }
     });
+  }
+
+  clearLiveMetrics() {
+    // Reset all live metrics to default values
+    const currentPower = document.getElementById('currentPower');
+    const batteryVoltage = document.getElementById('batteryVoltage');
+    const dailyYield = document.getElementById('dailyYield');
+    const systemStatus = document.getElementById('systemStatus');
+    const lastRefresh = document.getElementById('lastRefresh');
+
+    if (currentPower) {
+      currentPower.textContent = '-- W';
+      currentPower.style.color = '#6c757d';
+    }
+    
+    if (batteryVoltage) {
+      batteryVoltage.textContent = '-- V';
+      batteryVoltage.style.color = '#6c757d';
+    }
+    
+    if (dailyYield) {
+      dailyYield.textContent = '-- kWh';
+      dailyYield.style.color = '#6c757d';
+    }
+    
+    if (systemStatus) {
+      systemStatus.textContent = '--';
+      systemStatus.style.color = '#6c757d';
+    }
+    
+    if (lastRefresh) {
+      lastRefresh.textContent = 'Last updated: --';
+    }
   }
 
   showNoDataCharts() {

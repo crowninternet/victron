@@ -90,6 +90,9 @@ class VRMDashboard {
     this.currentSite = this.sites.find(site => site.idSite == siteId);
     if (!this.currentSite) return;
 
+    // Clear all existing charts before loading new data
+    this.clearAllCharts();
+
     try {
       this.showLoading();
       await Promise.all([
@@ -101,6 +104,8 @@ class VRMDashboard {
     } catch (error) {
       console.error('Error loading site data:', error);
       this.showError('Failed to load site data');
+      // Show no-data state for charts when there's an error
+      this.showNoDataCharts();
     } finally {
       this.hideLoading();
     }
@@ -127,9 +132,14 @@ class VRMDashboard {
       if (data.data && data.data.success) {
         this.updateLiveMetrics(data.data.records);
         this.updatePowerChart(data.data.records);
+      } else {
+        // No data available, show no-data state
+        this.showNoDataChart('powerChart');
+        console.log('No live stats data available for site:', this.currentSite.idSite);
       }
     } catch (error) {
       console.error('Error loading live stats:', error);
+      this.showNoDataChart('powerChart');
     }
   }
 
@@ -142,10 +152,18 @@ class VRMDashboard {
       if (data.data && data.data.success) {
         this.updateHistoricalCharts(data.data.records);
       } else {
-        console.error('Failed to load historical data:', data);
+        console.log('No historical data available for site:', this.currentSite.idSite);
+        // Show no-data state for all historical charts
+        this.showNoDataChart('solarChart');
+        this.showNoDataChart('voltageChart');
+        this.showNoDataChart('energyChart');
       }
     } catch (error) {
       console.error('Error loading historical data:', error);
+      // Show no-data state for all historical charts on error
+      this.showNoDataChart('solarChart');
+      this.showNoDataChart('voltageChart');
+      this.showNoDataChart('energyChart');
     }
   }
 
@@ -225,9 +243,45 @@ class VRMDashboard {
     }
   }
 
+  clearAllCharts() {
+    // Destroy all existing charts to prevent data mixing
+    Object.keys(this.charts).forEach(chartKey => {
+      if (this.charts[chartKey]) {
+        this.charts[chartKey].destroy();
+        this.charts[chartKey] = null;
+      }
+    });
+  }
+
+  showNoDataCharts() {
+    // Show no-data message for each chart when site has no data
+    const chartContainers = ['powerChart', 'solarChart', 'voltageChart', 'energyChart'];
+    
+    chartContainers.forEach(chartId => {
+      this.showNoDataChart(chartId);
+    });
+  }
+
+  showNoDataChart(chartId) {
+    const canvas = document.getElementById(chartId);
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      
+      // Clear the canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw no-data message
+      ctx.fillStyle = '#6c757d';
+      ctx.font = '16px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('No data available', canvas.width / 2, canvas.height / 2);
+    }
+  }
+
   updatePowerChart(records) {
     if (!records.Pdc || records.Pdc.length === 0) {
       console.log('No power data available for chart');
+      this.showNoDataChart('powerChart');
       return;
     }
 
@@ -321,6 +375,7 @@ class VRMDashboard {
 
   updateSolarChart(records, latestTime) {
     if (!records.Pdc || records.Pdc.length === 0) {
+      this.showNoDataChart('solarChart');
       return;
     }
 
@@ -386,6 +441,7 @@ class VRMDashboard {
   updateVoltageChart(records, latestTime) {
     if (!records.bv || records.bv.length === 0) {
       console.log('No voltage data available for chart');
+      this.showNoDataChart('voltageChart');
       return;
     }
 
@@ -450,6 +506,7 @@ class VRMDashboard {
   updateEnergyChart(records, latestTime) {
     if (!records.total_solar_yield || records.total_solar_yield.length === 0) {
       console.log('No energy yield data available for chart');
+      this.showNoDataChart('energyChart');
       return;
     }
 

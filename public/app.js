@@ -387,10 +387,10 @@ class VRMDashboard {
     }
 
     // Use all data points for consistency with other charts
-    // Convert UTC timestamps to America/Phoenix timezone
+    // Convert timestamps to America/Phoenix timezone with 1-hour offset correction
     const labels = records.Pdc.map(point => {
-      const utcTime = new Date(point[0]); // UTC timestamp
-      return utcTime.toLocaleTimeString('en-US', {
+      const adjustedTime = new Date(point[0] + (1 * 60 * 60 * 1000)); // Add 1 hour correction
+      return adjustedTime.toLocaleTimeString('en-US', {
         timeZone: 'America/Phoenix',
         hour12: false,
         hour: '2-digit',
@@ -481,10 +481,10 @@ class VRMDashboard {
     }
 
     // Use all data points but ensure we show up to the latest time
-    // Convert UTC timestamps to America/Phoenix timezone
+    // Convert timestamps to America/Phoenix timezone with 1-hour offset correction
     const labels = records.Pdc.map(point => {
-      const utcTime = new Date(point[0]); // UTC timestamp
-      return utcTime.toLocaleTimeString('en-US', {
+      const adjustedTime = new Date(point[0] + (1 * 60 * 60 * 1000)); // Add 1 hour correction
+      return adjustedTime.toLocaleTimeString('en-US', {
         timeZone: 'America/Phoenix',
         hour12: false,
         hour: '2-digit',
@@ -547,10 +547,10 @@ class VRMDashboard {
     }
 
     // Use all data points to match other charts
-    // Convert UTC timestamps to America/Phoenix timezone
+    // Convert timestamps to America/Phoenix timezone with 1-hour offset correction
     const labels = records.bv.map(point => {
-      const utcTime = new Date(point[0]); // UTC timestamp
-      return utcTime.toLocaleTimeString('en-US', {
+      const adjustedTime = new Date(point[0] + (1 * 60 * 60 * 1000)); // Add 1 hour correction
+      return adjustedTime.toLocaleTimeString('en-US', {
         timeZone: 'America/Phoenix',
         hour12: false,
         hour: '2-digit',
@@ -616,10 +616,10 @@ class VRMDashboard {
     const pdcData = records.Pdc || [];
     
     // Use Pdc timestamps as base and fill in yield data where available
-    // Convert UTC timestamps to America/Phoenix timezone
+    // Convert timestamps to America/Phoenix timezone with 1-hour offset correction
     const labels = pdcData.map(point => {
-      const utcTime = new Date(point[0]); // UTC timestamp
-      return utcTime.toLocaleTimeString('en-US', {
+      const adjustedTime = new Date(point[0] + (1 * 60 * 60 * 1000)); // Add 1 hour correction
+      return adjustedTime.toLocaleTimeString('en-US', {
         timeZone: 'America/Phoenix',
         hour12: false,
         hour: '2-digit',

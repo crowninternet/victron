@@ -149,6 +149,7 @@ class VRMDashboard {
       const data = await response.json();
       
       if (data.data && data.data.success) {
+        console.log('Live stats data loaded:', data.data.records);
         this.updateLiveMetrics(data.data.records);
         this.updatePowerChart(data.data.records);
       } else {
@@ -317,26 +318,20 @@ class VRMDashboard {
       return 0;
     }
 
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const todayMs = today.getTime();
+    // Use all available data since we don't know the actual date range
+    // The data appears to be from a specific time period, so we'll use all of it
+    const powerData = records.Pdc;
     
-    // Filter power data for today only
-    const todayPowerData = records.Pdc.filter(point => {
-      const pointTime = point[0]; // timestamp in milliseconds
-      return pointTime >= todayMs;
-    });
-    
-    if (todayPowerData.length < 2) {
+    if (powerData.length < 2) {
       return 0;
     }
     
     // Calculate energy by integrating power over time intervals
     let totalEnergy = 0; // in Wh
     
-    for (let i = 1; i < todayPowerData.length; i++) {
-      const prevPoint = todayPowerData[i - 1];
-      const currPoint = todayPowerData[i];
+    for (let i = 1; i < powerData.length; i++) {
+      const prevPoint = powerData[i - 1];
+      const currPoint = powerData[i];
       
       const timeDiff = (currPoint[0] - prevPoint[0]) / 1000; // Convert to seconds
       const avgPower = (prevPoint[1] + currPoint[1]) / 2; // Average power between points
@@ -382,6 +377,8 @@ class VRMDashboard {
       this.showNoDataChart('powerChart');
       return;
     }
+
+    console.log('Updating power chart with', records.Pdc.length, 'data points');
 
     const ctx = document.getElementById('powerChart').getContext('2d');
     

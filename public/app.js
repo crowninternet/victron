@@ -9,7 +9,8 @@ class VRMDashboard {
 
   init() {
     this.setupEventListeners();
-    this.loadSites();
+    this.loadSitesFromStorage(); // Load manually added sites first
+    this.loadSites(); // Then load sites from API
   }
 
   setupEventListeners() {
@@ -56,11 +57,28 @@ class VRMDashboard {
       const data = await response.json();
       
       if (data.data && data.data.length > 0) {
-        this.sites = data.data;
+        // Merge API sites with manually added sites
+        const apiSites = data.data;
+        const manualSites = this.sites.filter(site => site.identifier && site.identifier.startsWith('manual_'));
+        
+        // Create a map of existing sites to avoid duplicates
+        const existingSites = new Map();
+        [...manualSites, ...apiSites].forEach(site => {
+          existingSites.set(site.idSite, site);
+        });
+        
+        // Update sites array with merged data
+        this.sites = Array.from(existingSites.values());
         this.populateSiteSelect();
         
-        // Auto-select first site
-        if (this.sites.length > 0) {
+        // Auto-select first site if no site is currently selected
+        if (this.sites.length > 0 && !this.currentSite) {
+          this.selectSite(this.sites[0].idSite);
+        }
+      } else if (this.sites.length > 0) {
+        // If no API sites but we have manual sites, just populate the select
+        this.populateSiteSelect();
+        if (!this.currentSite) {
           this.selectSite(this.sites[0].idSite);
         }
       }
@@ -664,9 +682,17 @@ class VRMDashboard {
       return;
     }
 
+    const siteIdNum = parseInt(siteId);
+    
+    // Check if site already exists
+    if (this.sites.some(site => site.idSite === siteIdNum)) {
+      alert('A site with this ID already exists');
+      return;
+    }
+
     // Add to sites array
     const newSite = {
-      idSite: parseInt(siteId),
+      idSite: siteIdNum,
       name: siteName || `Site ${siteId}`,
       identifier: `manual_${siteId}`
     };

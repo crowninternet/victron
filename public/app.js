@@ -1,6 +1,7 @@
 // Victron VRM Dashboard JavaScript
 class VRMDashboard {
   constructor() {
+    console.log('VRMDashboard constructor called');
     this.sites = [];
     this.currentSite = null;
     this.charts = {};
@@ -8,9 +9,11 @@ class VRMDashboard {
   }
 
   init() {
+    console.log('VRMDashboard initializing...');
     this.setupEventListeners();
     this.loadSitesFromStorage(); // Load manually added sites first
     this.loadSites(); // Then load sites from API
+    console.log('VRMDashboard initialized');
   }
 
   setupEventListeners() {
@@ -53,12 +56,15 @@ class VRMDashboard {
   async loadSites() {
     try {
       this.showLoading();
-      const response = await fetch('/api/sites');
+      console.log('Loading sites...');
+      const response = await fetch(`/api/sites?t=${Date.now()}`);
       const data = await response.json();
+      console.log('API response:', data);
       
-      if (data.data && data.data.length > 0) {
+      if (data.data && data.data.records && data.data.records.length > 0) {
+        console.log('Found', data.data.records.length, 'sites from API');
         // Merge API sites with manually added sites
-        const apiSites = data.data;
+        const apiSites = data.data.records;
         const manualSites = this.sites.filter(site => site.identifier && site.identifier.startsWith('manual_'));
         
         // Create a map of existing sites to avoid duplicates
@@ -69,6 +75,7 @@ class VRMDashboard {
         
         // Update sites array with merged data
         this.sites = Array.from(existingSites.values());
+        console.log('Total sites after merge:', this.sites.length);
         this.populateSiteSelect();
         
         // Auto-select first site if no site is currently selected
@@ -76,11 +83,14 @@ class VRMDashboard {
           this.selectSite(this.sites[0].idSite);
         }
       } else if (this.sites.length > 0) {
+        console.log('No API sites, using existing sites:', this.sites.length);
         // If no API sites but we have manual sites, just populate the select
         this.populateSiteSelect();
         if (!this.currentSite) {
           this.selectSite(this.sites[0].idSite);
         }
+      } else {
+        console.log('No sites available');
       }
     } catch (error) {
       console.error('Error loading sites:', error);
@@ -92,14 +102,24 @@ class VRMDashboard {
 
   populateSiteSelect() {
     const select = document.getElementById('siteSelect');
+    console.log('Site select element:', select);
+    console.log('Populating site select with', this.sites.length, 'sites');
+    
+    if (!select) {
+      console.error('Site select element not found!');
+      return;
+    }
+    
     select.innerHTML = '<option value="">Select Site...</option>';
     
     this.sites.forEach(site => {
+      console.log('Adding site:', site.name, 'ID:', site.idSite);
       const option = document.createElement('option');
       option.value = site.idSite;
       option.textContent = site.name || `Site ${site.idSite}`;
       select.appendChild(option);
     });
+    console.log('Site select populated with', select.options.length - 1, 'sites');
   }
 
   async selectSite(siteId) {
@@ -174,12 +194,15 @@ class VRMDashboard {
       
       if (data.data && data.data.success) {
         this.updateHistoricalCharts(data.data.records);
+        // Update new charts
+        this.updateVoltageRangeChart(data.data.records);
       } else {
         console.log('No historical data available for site:', this.currentSite.idSite);
         // Show no-data state for all historical charts
         this.showNoDataChart('solarChart');
         this.showNoDataChart('voltageChart');
         this.showNoDataChart('energyChart');
+        this.showNoDataChart('voltageRangeChart');
       }
     } catch (error) {
       console.error('Error loading historical data:', error);
@@ -187,6 +210,7 @@ class VRMDashboard {
       this.showNoDataChart('solarChart');
       this.showNoDataChart('voltageChart');
       this.showNoDataChart('energyChart');
+      this.showNoDataChart('voltageRangeChart');
     }
   }
 
@@ -348,7 +372,7 @@ class VRMDashboard {
 
   showNoDataCharts() {
     // Show no-data message for each chart when site has no data
-    const chartContainers = ['powerChart', 'solarChart', 'voltageChart', 'energyChart'];
+    const chartContainers = ['powerChart', 'solarChart', 'voltageChart', 'energyChart', 'voltageRangeChart'];
     
     chartContainers.forEach(chartId => {
       this.showNoDataChart(chartId);
@@ -373,12 +397,12 @@ class VRMDashboard {
 
   updatePowerChart(records) {
     if (!records.Pdc || records.Pdc.length === 0) {
-      console.log('No power data available for chart');
+      console.log('No solar power data available for chart');
       this.showNoDataChart('powerChart');
       return;
     }
 
-    console.log('Updating power chart with', records.Pdc.length, 'data points');
+    console.log('Updating solar power chart with', records.Pdc.length, 'data points');
 
     const ctx = document.getElementById('powerChart').getContext('2d');
     
@@ -405,7 +429,7 @@ class VRMDashboard {
       data: {
         labels: labels,
         datasets: [{
-          label: 'Power (W)',
+          label: 'Solar Power (W)',
           data: data,
           borderColor: '#667eea',
           backgroundColor: 'rgba(102, 126, 234, 0.1)',
@@ -669,6 +693,109 @@ class VRMDashboard {
         scales: {
           y: {
             beginAtZero: true,
+            grid: {
+              color: 'rgba(0,0,0,0.1)'
+            }
+          },
+          x: {
+            grid: {
+              color: 'rgba(0,0,0,0.1)'
+            }
+          }
+        }
+      }
+    });
+  }
+
+  updateVoltageRangeChart(records) {
+    if (!records.bv || records.bv.length === 0) {
+      console.log('No voltage data available for range chart');
+      this.showNoDataChart('voltageRangeChart');
+      return;
+    }
+
+    console.log('Updating voltage range chart with', records.bv.length, 'data points');
+
+    const ctx = document.getElementById('voltageRangeChart').getContext('2d');
+    
+    if (this.charts.voltageRange) {
+      this.charts.voltageRange.destroy();
+    }
+
+    // Calculate voltage statistics
+    const voltages = records.bv.map(point => point[1]); // Use average voltage
+    const minVoltage = Math.min(...voltages);
+    const maxVoltage = Math.max(...voltages);
+    const avgVoltage = voltages.reduce((sum, v) => sum + v, 0) / voltages.length;
+
+    // Create labels for time periods
+    const labels = records.bv.map(point => {
+      const adjustedTime = new Date(point[0] + (1 * 60 * 60 * 1000)); // Add 1 hour correction
+      return adjustedTime.toLocaleTimeString('en-US', {
+        timeZone: 'America/Phoenix',
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    });
+
+    this.charts.voltageRange = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Max Voltage',
+            data: new Array(voltages.length).fill(maxVoltage),
+            borderColor: '#e74c3c',
+            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            fill: false
+          },
+          {
+            label: 'Average Voltage',
+            data: new Array(voltages.length).fill(avgVoltage),
+            borderColor: '#f39c12',
+            backgroundColor: 'rgba(243, 156, 18, 0.1)',
+            borderWidth: 2,
+            borderDash: [3, 3],
+            fill: false
+          },
+          {
+            label: 'Actual Voltage',
+            data: voltages,
+            borderColor: '#28a745',
+            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4
+          },
+          {
+            label: 'Min Voltage',
+            data: new Array(voltages.length).fill(minVoltage),
+            borderColor: '#6c757d',
+            backgroundColor: 'rgba(108, 117, 125, 0.1)',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top'
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: false,
+            min: minVoltage - 0.5,
+            max: maxVoltage + 0.5,
             grid: {
               color: 'rgba(0,0,0,0.1)'
             }

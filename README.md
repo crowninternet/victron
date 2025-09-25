@@ -54,6 +54,40 @@ VRM_SITE_ID=your_site_id_here
 CACHE_TTL_SECONDS=30
 ```
 
+## 🚀 Production Deployment
+
+### PM2 Process Management (Recommended for Production)
+
+For production environments, use PM2 for process management with automatic restart and monitoring:
+
+```bash
+# Install PM2 globally
+npm install -g pm2
+
+# Start the application with PM2
+pm2 start src/server.js --name "victron-vrm" --watch
+
+# Save PM2 configuration
+pm2 save
+
+# Setup PM2 to start on system boot (macOS)
+sudo env PATH=$PATH:/opt/homebrew/Cellar/node/24.7.0/bin /opt/homebrew/lib/node_modules/pm2/bin/pm2 startup launchd -u administrator --hp /Users/administrator
+
+# Useful PM2 commands
+pm2 status              # Check application status
+pm2 logs victron-vrm    # View application logs
+pm2 restart victron-vrm # Restart application
+pm2 stop victron-vrm    # Stop application
+pm2 delete victron-vrm  # Remove from PM2 management
+```
+
+**PM2 Benefits:**
+- ✅ **Auto-restart** on crashes
+- ✅ **File watching** for development
+- ✅ **Process monitoring** and logging
+- ✅ **Zero-downtime** restarts
+- ✅ **System startup** integration
+
 ## 🐳 Docker Deployment
 
 ### Docker Compose (Recommended)

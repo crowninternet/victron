@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Victron VRM Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/date-fns@3.6.0/index.min.js"></script>
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Header -->
+    <header class="dashboard-header">
+      <h1>🔋 Victron VRM Dashboard</h1>
+      <div class="header-controls">
+        <select id="siteSelect" class="site-select">
+          <option value="">Select Site...</option>
+        </select>
+        <button id="addSiteBtn" class="btn btn-secondary">+ Add Site</button>
+        <button id="refreshBtn" class="btn btn-primary">🔄 Refresh</button>
+      </div>
+    </header>
+
+    <!-- Site Management Modal -->
+    <div id="siteModal" class="modal">
+      <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2>Manage Sites</h2>
+        <div class="site-form">
+          <input type="number" id="newSiteId" placeholder="Site ID" />
+          <input type="text" id="newSiteName" placeholder="Site Name" />
+          <button id="saveSiteBtn" class="btn btn-primary">Save Site</button>
+        </div>
+        <div id="sitesList" class="sites-list"></div>
+      </div>
+    </div>
+
+    <!-- Dashboard Content -->
+    <div class="dashboard-content">
+      <!-- Current Status Cards -->
+      <div class="status-cards">
+        <div class="card">
+          <div class="card-header">
+            <h3>⚡ Current Power</h3>
+          </div>
+          <div class="card-content">
+            <div class="metric-value" id="currentPower">-- W</div>
+            <div class="metric-label">Solar Production</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <h3>🔋 Battery Voltage</h3>
+          </div>
+          <div class="card-content">
+            <div class="metric-value" id="batteryVoltage">-- V</div>
+            <div class="metric-label">Current Voltage</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <h3>☀️ Daily Yield</h3>
+          </div>
+          <div class="card-content">
+            <div class="metric-value" id="dailyYield">-- kWh</div>
+            <div class="metric-label">Today's Production</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="card-header">
+            <h3>📊 System Status</h3>
+          </div>
+          <div class="card-content">
+            <div class="metric-value" id="systemStatus">--</div>
+            <div class="metric-label">Connection Status</div>
+            <div class="metric-label" id="lastRefresh">Last updated: --</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Section -->
+      <div class="charts-section">
+        <div class="chart-container">
+          <div class="chart-header">
+            <h3>☀️ Solar Production</h3>
+          </div>
+          <canvas id="solarChart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+          <div class="chart-header">
+            <h3>🔋 Battery Voltage Trend</h3>
+          </div>
+          <canvas id="voltageChart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+          <div class="chart-header">
+            <h3>⚡ Live Power Flow</h3>
+          </div>
+          <canvas id="powerChart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+          <div class="chart-header">
+            <h3>📊 Daily Energy Summary</h3>
+          </div>
+          <canvas id="energyChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Device Information -->
+      <div class="device-section">
+        <h3>🔧 Connected Devices</h3>
+        <div id="devicesList" class="devices-grid"></div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="loading-spinner"></div>
+      <p>Loading data...</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

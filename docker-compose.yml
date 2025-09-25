@@ -1,0 +1,16 @@
+version: "3.9"
+services:
+  victron-vrm-app:
+    build: .
+    container_name: victron-vrm-app
+    environment:
+      PORT: "4444"
+      VRM_TOKEN: "${VRM_TOKEN}"
+      VRM_USER_ID: "${VRM_USER_ID}"
+      VRM_SITE_ID: "${VRM_SITE_ID}"
+      CACHE_TTL_SECONDS: "${CACHE_TTL_SECONDS:-30}"
+      NODE_ENV: "production"
+    ports:
+      - "4444:4444"
+    restart: unless-stopped
+

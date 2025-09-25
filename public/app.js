@@ -310,52 +310,9 @@ class VRMDashboard {
   }
 
   calculateDailyYield(records) {
-    // Calculate daily yield by finding the difference between start and end of current day
-    if (!records.total_solar_yield || records.total_solar_yield.length === 0) {
-      return 0;
-    }
-
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+    // Calculate daily yield by integrating power data over time for the current day
+    // This gives us the actual daily energy production, not cumulative totals
     
-    // Convert to milliseconds (VRM API uses milliseconds)
-    const todayMs = today.getTime();
-    const tomorrowMs = tomorrow.getTime();
-    
-    // Find data points for today
-    const todayData = records.total_solar_yield.filter(point => {
-      const pointTime = point[0]; // timestamp in milliseconds
-      return pointTime >= todayMs && pointTime < tomorrowMs;
-    });
-    
-    if (todayData.length === 0) {
-      // If no data for today, try to calculate from power data
-      return this.calculateDailyYieldFromPower(records);
-    }
-    
-    // Calculate daily production as difference between first and last readings of the day
-    const firstReading = todayData[0][1];
-    const lastReading = todayData[todayData.length - 1][1];
-    
-    // If we have data from previous day, subtract the previous day's total
-    const yesterdayMs = todayMs - 24 * 60 * 60 * 1000;
-    const yesterdayData = records.total_solar_yield.filter(point => {
-      const pointTime = point[0];
-      return pointTime >= yesterdayMs && pointTime < todayMs;
-    });
-    
-    if (yesterdayData.length > 0) {
-      const yesterdayTotal = yesterdayData[yesterdayData.length - 1][1];
-      return Math.max(0, lastReading - yesterdayTotal);
-    }
-    
-    // If no yesterday data, assume first reading is from start of day
-    return Math.max(0, lastReading - firstReading);
-  }
-
-  calculateDailyYieldFromPower(records) {
-    // Fallback: Calculate daily yield from power data by integrating over time
     if (!records.Pdc || records.Pdc.length === 0) {
       return 0;
     }
@@ -364,9 +321,9 @@ class VRMDashboard {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const todayMs = today.getTime();
     
-    // Filter power data for today
+    // Filter power data for today only
     const todayPowerData = records.Pdc.filter(point => {
-      const pointTime = point[0];
+      const pointTime = point[0]; // timestamp in milliseconds
       return pointTime >= todayMs;
     });
     
@@ -374,7 +331,7 @@ class VRMDashboard {
       return 0;
     }
     
-    // Calculate energy by integrating power over time
+    // Calculate energy by integrating power over time intervals
     let totalEnergy = 0; // in Wh
     
     for (let i = 1; i < todayPowerData.length; i++) {
@@ -392,6 +349,7 @@ class VRMDashboard {
     // Convert Wh to kWh
     return totalEnergy / 1000;
   }
+
 
   showNoDataCharts() {
     // Show no-data message for each chart when site has no data
